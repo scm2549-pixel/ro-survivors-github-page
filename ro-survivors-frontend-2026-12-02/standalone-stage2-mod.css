@@ -1,0 +1,316 @@
+/* Stage 2 Mod: Mythic Quality (q6/r6), 8-Socket Layout, Blacksmith Blessing & T11 Mythic Workshop */
+
+/* --- Mythic (Quality 6) Crimson-Gold Glow --- */
+.item-cell.q6,
+.go-items img.q6,
+.run-slot.r6 {
+  border-color: #ff4544 !important;
+  background: radial-gradient(circle at 50% 35%, #fff0d6 0%, #ffd0c4 52%, #ff9380 100%) !important;
+  box-shadow: 0 0 0 1px #ffbb4d inset, 0 0 10px rgba(255, 69, 68, 0.55) !important;
+}
+
+.toast.q.r6 {
+  border-color: #ff4544 !important;
+  color: #ff5844 !important;
+  box-shadow: 0 0 12px rgba(255, 69, 68, 0.45) !important;
+}
+
+.battle-sell-option.q6,
+.battle-sell-quality.q6 {
+  color: #ff4544 !important;
+  font-weight: 800;
+}
+
+/* --- 8-Socket Card UI (clean 4x2 wrapping) --- */
+#cp-sock .sock-row {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) !important;
+  gap: 6px !important;
+}
+
+#cp-sock .sock-window {
+  width: min(620px, calc(100vw - 24px)) !important;
+}
+
+/* --- Two-Handed Badge Accent --- */
+.two-hand-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe9c2, #f5c678);
+  border: 1px solid #b57b24;
+  color: #5e3800;
+  font-size: 11px;
+  font-weight: 800;
+  margin-right: 4px;
+}
+
+/* --- Hollgrehenn Blacksmith's Blessing Anti-Break Toggle --- */
+.mod-bless-row {
+  display: grid;
+  grid-template-columns: auto 34px 1fr;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #c9d5ee;
+  background: #f2f6ff;
+  cursor: pointer;
+}
+
+.mod-bless-row.on {
+  border-color: #d99b26;
+  background: linear-gradient(180deg, #fffaf0, #fff0cf);
+  box-shadow: 0 0 0 1px rgba(217, 155, 38, 0.25) inset;
+}
+
+.mod-bless-row.off {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.mod-bless-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: #c97f10;
+  cursor: pointer;
+}
+
+.mod-bless-row img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.mod-bless-row .cand-info b {
+  display: block;
+  color: #7a4b00;
+  font-size: 13px;
+}
+
+.mod-bless-row .cand-info small {
+  display: block;
+  color: #596582;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+/* --- T11 Mythic Workshop Entry Button --- */
+.mod-stage2-btn {
+  background: linear-gradient(180deg, #ff8d4d, #cf3428) !important;
+  border-color: #8f1d14 !important;
+  color: #fff !important;
+  font-weight: 800;
+}
+
+.mod-stage2-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* --- T11 Mythic Workshop Modal --- */
+#mod-stage2-modal {
+  width: min(680px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  color: var(--ro-text, #24304f);
+  font-family: "Microsoft JhengHei", Nunito, "Segoe UI", sans-serif;
+}
+
+#mod-stage2-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#mod-stage2-modal::backdrop {
+  background: rgb(12 20 44 / 70%);
+}
+
+#mod-stage2-modal > .ro-title {
+  margin: 0;
+  background: linear-gradient(180deg, #e86b3a, #a8271c);
+  color: #fff;
+}
+
+#mod-stage2-modal > .ro-body {
+  overflow: auto;
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.mod-s2-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mod-s2-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mod-s2-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ro-border, #6b7ba8);
+  background: #fff;
+  color: var(--ro-blue-3, #24418e);
+  font: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mod-s2-tab.active {
+  background: linear-gradient(180deg, #e86b3a, #b82d20);
+  border-color: #8f1d14;
+  color: #fff;
+}
+
+.mod-s2-wallet {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #7a4b00;
+  background: #fff5dd;
+  border: 1px solid #e5bf71;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
+.mod-s2-card {
+  background: var(--ro-panel-2, #eaeff9);
+  border: 1px solid var(--ro-line, #d3dbef);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.mod-s2-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mod-s2-row select,
+.mod-s2-row input[type="search"] {
+  flex: 1;
+  min-width: 170px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ro-border, #6b7ba8);
+  font: inherit;
+  font-weight: 700;
+  background: #fff;
+  color: var(--ro-text, #24304f);
+}
+
+.mod-s2-odds {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.mod-s2-odds span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--ro-line, #d3dbef);
+}
+
+.mod-s2-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.mod-s2-drop {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  border: 2px solid var(--ro-line, #d3dbef);
+}
+
+.mod-s2-drop.q6 {
+  border-color: #ff4544;
+  background: linear-gradient(180deg, #fff9f2, #ffeae5);
+  box-shadow: 0 0 10px rgba(255, 69, 68, 0.25);
+}
+
+.mod-s2-drop img {
+  width: 38px;
+  height: 38px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.mod-s2-drop b {
+  display: block;
+  font-size: 13px;
+}
+
+.mod-s2-drop small {
+  display: block;
+  font-size: 11.5px;
+  color: #5c6782;
+}
+
+.mod-s2-gear-list {
+  display: grid;
+  gap: 8px;
+  max-height: 330px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.mod-s2-gear-item {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--ro-line, #d3dbef);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.mod-s2-gear-item img {
+  width: 38px;
+  height: 38px;
+  image-rendering: pixelated;
+}
+
+.mod-s2-gear-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+.mod-s2-msg {
+  margin: 0;
+  font-weight: 800;
+  font-size: 13px;
+  color: #246b42;
+}
+
+.mod-s2-msg.err {
+  color: #b02820;
+}
