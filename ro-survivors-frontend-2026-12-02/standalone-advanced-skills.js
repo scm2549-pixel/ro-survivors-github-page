@@ -1,6 +1,7 @@
 import { ORIGINAL_ADVANCED_SKILL_NAMES } from "./standalone-advanced-skill-names.js";
 import { hasInjuredPartyMate, sharePartyHealingZone } from "./standalone-party-healing.js";
-import { glastAdvancement, hasGlastAdvancement } from "./standalone-glast-heim-story.js";
+import { glastAdvancement, hasGlastAdvancement, thirdJobAdvancement, hasThirdJob } from "./standalone-glast-heim-story.js";
+import { setEvaluatedThirdJob } from "./standalone-advanced-progression.js";
 
 // The original skill IDs link each adaptation to its RO counterpart.
 const skills = {
@@ -616,9 +617,419 @@ const additionalSkills = [
   },
 ];
 
-const byId = new Map([...Object.values(skills), ...additionalSkills].map(skill => [
+// --- Stage 1 Mod: 48 Iconic 3rd Job & Upper Extended Skills ---
+const thirdJobSkills = [
+  // Rune Knight (盧恩騎士)
+  {
+    id: "third_rk_ignition", source: "RK_IGNITIONBREAK", icon: "rk_ignitionbreak", name: "Ignition Break", thirdJob: true,
+    description: ["Unleash a blazing shockwave around you twice, dealing massive fire damage and knocking back regular enemies.", "在自身周圍引發兩波烈焰爆裂衝擊，造成高額火屬性傷害並擊退一般敵人。"],
+    type: "aoe", tags: ["physical", "melee", "area", "fire"], self: true, range: 195, radius: 215, damage: 92,
+    cooldown: 6.5, color: 0xff6e3b, sound: "ef_firehit",
+    cast({ point, area, repeat }) { repeat(2, 0.22, () => area(point, () => 1, { knock: 130 })); },
+  },
+  {
+    id: "third_rk_dragonbreath", source: "RK_DRAGONBREATH", icon: "rk_dragonbreath", name: "Dragon Breath", thirdJob: true,
+    description: ["Breathe scorching dragon fire in a wide zone that burns enemies across four pulses and weakens their attacks.", "吐出熾熱龍息在目標區域燃燒四次，造成持續火屬性範圍傷害並降低敵人攻擊力 15%。"],
+    type: "zone", tags: ["hybrid", "ground", "area", "persistent", "fire"], ground: true, range: 430, radius: 175, damage: 44,
+    cooldown: 8, castTime: 0.3, color: 0xff542e, sound: "ef_fireball",
+    cast({ point, field }) { field(point, 4, 0.45, 1, { weaken: 0.15, weakenTime: 3 }); },
+  },
+  {
+    id: "third_rk_hundredspear", source: "RK_HUNDREDSPEAR", icon: "rk_hundredspear", name: "Hundred Spear", thirdJob: true,
+    description: ["Pierce a target seven times in rapid succession with a 20% bonus crit chance and a stun on the final thrust.", "極速連續穿刺目標七次，附帶 20% 額外暴擊率，最後一擊造成雙倍傷害並暈眩 1 秒。"],
+    type: "single", tags: ["physical", "melee", "single", "burst", "neutral"], range: 260, damage: 24,
+    cooldown: 5.5, color: 0xffc66e, sound: "hit_sword",
+    cast({ enemy, point, hit, repeat, show }) {
+      show(point, 52);
+      repeat(7, 0.08, idx => hit(enemy, idx === 6 ? 2.0 : 1, idx === 6 ? { critBonus: 0.2, stun: 1.0 } : { critBonus: 0.2 }));
+    },
+  },
+
+  // Royal Guard (皇家禁衛軍)
+  {
+    id: "third_lg_rayofgenesis", source: "LG_RAYOFGENESIS", icon: "lg_rayofgenesis", name: "Ray of Genesis", thirdJob: true,
+    description: ["Call down blinding holy rays over a wide area, blinding regular enemies and dealing +35% damage to bosses.", "降下聖光審判大範圍轟擊敵群，使一般敵人失明 1.5 秒，對首領傷害額外提高 35%。"],
+    type: "aoe", tags: ["hybrid", "area", "holy"], self: true, range: 260, radius: 245, damage: 132,
+    cooldown: 8, castTime: 0.35, color: 0xfff0a0, sound: "magnus",
+    cast({ point, area }) { area(point, t => t.def.boss ? 1.35 : 1, { blind: 1.5 }); },
+  },
+  {
+    id: "third_lg_overbrand", source: "LG_OVERBRAND", icon: "lg_overbrand", name: "Over Brand", thirdJob: true,
+    description: ["Slash forward in a piercing cross lance line, dealing high melee damage and knocking back enemies.", "朝前方揮出十字槍氣貫穿直線敵人，造成高倍率近戰傷害並擊退敵人。"],
+    type: "aoe", tags: ["physical", "melee", "area", "neutral"], range: 380, length: 420, width: 120, damage: 124,
+    cooldown: 6.5, color: 0xffd27a, sound: "ef_rageburst",
+    cast({ point, line }) { line(point, { knock: 150, critBonus: 0.12 }); },
+  },
+  {
+    id: "third_lg_earthdrive", source: "LG_EARTHDRIVE", icon: "lg_earthdrive", name: "Earth Drive", thirdJob: true,
+    description: ["Shatter the earth around you, dealing heavy earth damage, slowing enemies, and granting 20% damage reduction for 5 seconds.", "以盾猛擊大地造成地屬性範圍傷害並緩速，同時為自身提供 5 秒 20% 減傷護盾。"],
+    type: "aoe", tags: ["physical", "melee", "area", "earth"], self: true, range: 185, radius: 205, damage: 108,
+    duration: 5, cooldown: 8.5, color: 0xdcb46b, sound: "ef_shieldpress",
+    cast({ point, area, buff }) {
+      area(point, () => 1, { slow: 2.0, stun: 0.8 });
+      buff({ reduction: 0.2, armor: 8 });
+    },
+  },
+
+  // Warlock (咒術士)
+  {
+    id: "third_wl_crimsonrock", source: "WL_CRIMSONROCK", icon: "wl_crimsonrock", name: "Crimson Rock", thirdJob: true,
+    description: ["Drop a giant crimson meteor on enemies, dealing massive fire damage, stunning regular foes, and knocking them back.", "召喚巨大赤紅隕石墜落轟擊敵群，造成超高火屬性傷害、暈眩 1.2 秒並大幅擊退。"],
+    type: "aoe", tags: ["magic", "ground", "area", "fire"], ground: true, range: 500, radius: 195, damage: 145,
+    cooldown: 7, castTime: 0.45, color: 0xff5a3c, sound: "meteor",
+    cast({ point, area }) { area(point, () => 1, { stun: 1.2, knock: 165 }); },
+  },
+  {
+    id: "third_wl_comet", source: "WL_COMET", icon: "wl_comet", name: "Comet", thirdJob: true,
+    description: ["Call down a cosmic comet that detonates across an immense radius and marks surviving enemies to take 20% more damage.", "召喚毀滅彗星轟擊超大範圍，爆發三波衝擊並標記敵人 5 秒內受傷增加 20%（首領 12%）。"],
+    type: "zone", tags: ["magic", "ground", "area", "persistent", "neutral"], ground: true, range: 520, radius: 240, damage: 72,
+    cooldown: 11, castTime: 0.65, color: 0x77b5ff, sound: "meteor",
+    cast({ point, field }) {
+      field(point, 3, 0.35, 1, t => ({ mark: t.def.boss ? 0.12 : 0.2, markTime: 5 }));
+    },
+  },
+  {
+    id: "third_wl_chainlightning", source: "WL_CHAINLIGHTNING", icon: "wl_chainlightning", name: "Chain Lightning", thirdJob: true,
+    description: ["Discharge five rapid arcs of wind lightning around the target, dealing surging electric damage.", "對目標周圍連續釋放五道連鎖落雷，造成高頻風屬性爆發傷害。"],
+    type: "aoe", tags: ["magic", "area", "wind"], range: 480, radius: 145, damage: 34,
+    cooldown: 6.5, castTime: 0.3, color: 0x8ae8ff, sound: "ef_thunderstorm",
+    cast({ point, area, repeat }) { repeat(5, 0.13, () => area(point, () => 1)); },
+  },
+
+  // Sorcerer (妖術師)
+  {
+    id: "third_so_psychicwave", source: "SO_PSYCHIC_WAVE", icon: "so_psychic_wave", name: "Psychic Wave", thirdJob: true,
+    description: ["Unleash five expanding waves of pure psychic energy in a wide zone around the target.", "在目標區域展開五波超自然念力波，造成大範圍持續魔法轟炸。"],
+    type: "zone", tags: ["magic", "ground", "area", "persistent", "neutral"], ground: true, range: 470, radius: 195, damage: 38,
+    cooldown: 7.5, castTime: 0.35, color: 0xb996ff, sound: "ef_soulstrike",
+    cast({ point, field }) { field(point, 5, 0.38, 1); },
+  },
+  {
+    id: "third_so_diamonddust", source: "SO_DIAMONDDUST", icon: "so_diamonddust", name: "Diamond Dust", thirdJob: true,
+    description: ["Blanket a wide area in freezing crystal dust, dealing heavy water damage, freezing regular enemies, and slowing all foes.", "降下極寒鑽石星塵，造成大範圍水屬性傷害，凍結一般敵人 1.5 秒並緩速 2.5 秒。"],
+    type: "aoe", tags: ["magic", "ground", "area", "water"], ground: true, range: 460, radius: 205, damage: 118,
+    cooldown: 8, castTime: 0.35, color: 0x9ceeff, sound: "ef_frostdiver",
+    cast({ point, area }) { area(point, () => 1, { freeze: 1.5, slow: 2.5 }); },
+  },
+  {
+    id: "third_so_varetyrspear", source: "SO_VARETYR_SPEAR", icon: "so_varetyr_spear", name: "Varetyr Spear", thirdJob: true,
+    description: ["Impale enemies from above with a colossal lightning spear, stunning regular foes and piercing bosses for +30% damage.", "召喚雷霆聖槍從天貫穿敵群，暈眩一般敵人 1.2 秒並對首領造成 130% 傷害。"],
+    type: "aoe", tags: ["magic", "area", "wind"], range: 470, radius: 145, damage: 128,
+    cooldown: 7, castTime: 0.3, color: 0xaee4ff, sound: "ef_lightbolt",
+    cast({ point, area }) { area(point, t => t.def.boss ? 1.3 : 1, { stun: 1.2 }); },
+  },
+
+  // Ranger (遊俠)
+  {
+    id: "third_ra_arrowstorm", source: "RA_ARROWSTORM", icon: "ra_arrowstorm", name: "Arrow Storm", thirdJob: true,
+    description: ["Rain three ferocious volleys of arrows across a huge target area with +15% critical chance.", "朝目標大範圍傾瀉三波箭雨風暴，附帶 15% 額外暴擊率。"],
+    type: "zone", tags: ["physical", "ground", "area", "persistent", "neutral"], ground: true, range: 540, radius: 205, damage: 48,
+    cooldown: 6.5, color: 0xffe08a, sound: "arrowstorm",
+    cast({ point, field }) { field(point, 3, 0.25, 1, { critBonus: 0.15 }); },
+  },
+  {
+    id: "third_ra_aimedbolt", source: "RA_AIMEDBOLT", icon: "ra_aimedbolt", name: "Aimed Bolt", thirdJob: true,
+    description: ["Fire five precision high-velocity bolts at one target; bosses take 30% extra damage.", "鎖定單一目標連發五枚狙擊重箭，具高暴擊率且對首領傷害提高 30%。"],
+    type: "single", tags: ["physical", "single", "burst", "neutral"], range: 560, damage: 30,
+    cooldown: 5.5, color: 0xffd269, sound: "hit_arrow",
+    cast({ enemy, point, hit, repeat, show }) {
+      show(point, 44);
+      repeat(5, 0.09, () => hit(enemy, enemy.def.boss ? 1.3 : 1, { critBonus: 0.2 }));
+    },
+  },
+  {
+    id: "third_ra_unlimit", source: "RA_UNLIMIT", icon: "ra_unlimit", name: "Unlimit", thirdJob: true,
+    description: ["Break your limits for 8 seconds: +45% damage, +15% critical chance, and +25% critical damage.", "解除狙擊極限 8 秒：傷害 +45%、暴擊率 +15%、暴擊傷害 +25%。"],
+    type: "buff", tags: ["buff", "neutral"], self: true, range: 540, duration: 8, cooldown: 18,
+    color: 0xffec99, sound: "ac_concentration",
+    cast({ buff }) { buff({ damage: 0.45, crit: 0.15, trueSight: 0.25 }); },
+  },
+
+  // Minstrel & Wanderer (宮廷樂師 / 浪跡舞者)
+  {
+    id: "third_wm_severe_rainstorm", source: "WM_SEVERE_RAINSTORM", icon: "wm_severe_rainstorm", name: "Severe Rainstorm", thirdJob: true,
+    description: ["Summon a five-wave storm of musical arrows over a massive area that slows all enemies caught inside.", "在超大範圍降下五波大暴雨箭陣，造成持續範圍傷害並緩速敵人。"],
+    type: "zone", tags: ["physical", "ground", "area", "persistent", "neutral"], ground: true, range: 500, radius: 215, damage: 34,
+    cooldown: 7.5, color: 0x99d9ff, sound: "arrowstorm",
+    cast({ point, field }) { field(point, 5, 0.35, 1, { slow: 1.2 }); },
+  },
+  {
+    id: "third_wm_metalicsound", source: "WM_METALICSOUND", icon: "wm_metalicsound", name: "Metallic Sound", thirdJob: true,
+    description: ["Blast a target area with piercing sonic shockwaves twice, stunning regular foes and boosting boss damage by 25%.", "連續釋放兩道尖銳重金屬音波震爆敵群，暈眩一般敵人 1 秒並對首領追加 25% 傷害。"],
+    type: "aoe", tags: ["magic", "area", "neutral"], range: 440, radius: 150, damage: 66,
+    cooldown: 6.5, color: 0xf79be3, sound: "mc_loud",
+    cast({ point, area, repeat }) { repeat(2, 0.2, () => area(point, t => t.def.boss ? 1.25 : 1, { stun: 1.0 })); },
+  },
+  {
+    id: "third_wm_reverberation", source: "WM_REVERBERATION", icon: "wm_reverberation", name: "Reverberation", thirdJob: true,
+    description: ["Leave a resonant sound wave that explodes three times, knocking back enemies and granting +15% haste for 6 seconds.", "設置共鳴殘響場連爆三次震退敵人，並為自己提供 6 秒冷卻加速 +15%。"],
+    type: "zone", tags: ["magic", "ground", "area", "persistent", "neutral"], ground: true, range: 430, radius: 165, damage: 45,
+    duration: 6, cooldown: 8.5, color: 0xffb3df, sound: "mc_loud",
+    cast({ point, field, buff }) {
+      field(point, 3, 0.45, 1, { knock: 115 });
+      buff({ haste: 15, damage: 0.12 });
+    },
+  },
+
+  // Arch Bishop (大主教)
+  {
+    id: "third_ab_adoramus", source: "AB_ADORAMUS", icon: "ab_adoramus", name: "Adoramus", thirdJob: true,
+    description: ["Smite enemies with radiant holy light, blinding and slowing them while dealing +35% damage to bosses.", "降下聖光謳歌淨化敵群，使一般敵人失明並緩速，對首領造成 135% 聖屬性傷害。"],
+    type: "aoe", tags: ["magic", "area", "holy"], range: 460, radius: 155, damage: 132,
+    cooldown: 6.5, castTime: 0.3, color: 0xfff2b0, sound: "magnus",
+    cast({ point, area }) { area(point, t => t.def.boss ? 1.35 : 1, { blind: 1.5, slow: 1.8 }); },
+  },
+  {
+    id: "third_ab_judex", source: "AB_JUDEX", icon: "ab_judex", name: "Judex", thirdJob: true,
+    description: ["Strike enemies rapidly three times with divine judgment beams.", "快速連續降下三道神聖審判光束打擊敵群。"],
+    type: "aoe", tags: ["magic", "area", "holy"], range: 460, radius: 145, damage: 46,
+    cooldown: 5.5, color: 0xffe896, sound: "magnus",
+    cast({ point, area, repeat }) { repeat(3, 0.16, () => area(point, () => 1)); },
+  },
+  {
+    id: "third_ab_highnessheal", source: "AB_HIGHNESSHEAL", icon: "ab_highnessheal", name: "Highness Heal", thirdJob: true,
+    description: ["Restore 28% max HP to yourself and nearby allies, and grant 20% damage reduction + 15% damage for 6 seconds.", "大量恢復自身與附近隊友 28% 最大 HP，並獲得 6 秒 20% 減傷與 +15% 傷害祝福。"],
+    type: "aoe", tags: ["magic", "area", "holy"], self: true, range: 280, radius: 260,
+    healing: true, duration: 6, cooldown: 11, color: 0xb8ffcf, sound: "heal", allowWithoutEnemy: true,
+    cast({ heal, buff }) {
+      heal(0.28);
+      buff({ reduction: 0.2, damage: 0.15 });
+    },
+  },
+
+  // Sura (修羅)
+  {
+    id: "third_sr_tigercannon", source: "SR_TIGERCANNON", icon: "sr_tigercannon", name: "Tiger Cannon", thirdJob: true,
+    description: ["Release an explosive ki cannon around you, dealing devastating damage and stunning enemies for 1.5 seconds.", "以霸道氣勁爆發大範圍號砲轟擊，造成超高傷害並暈眩一般敵人 1.5 秒。"],
+    type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 195, radius: 205, damage: 148,
+    cooldown: 7, color: 0xffae5e, sound: "hit_fist1",
+    cast({ point, area }) { area(point, () => 1, { stun: 1.5, knock: 140 }); },
+  },
+  {
+    id: "third_sr_gateofhell", source: "SR_GATEOFHELL", icon: "sr_gateofhell", name: "Gate of Hell", thirdJob: true,
+    description: ["Unleash six ferocious finishing blows on one target; deals up to +60% bonus damage at lower HP and +30% vs bosses.", "對單體打出六連擊羅剎破凰擊，對首領傷害 +30%，且血量越低威力越高（最多 +60%）。"],
+    type: "single", tags: ["physical", "melee", "single", "burst", "neutral"], range: 230, damage: 28,
+    cooldown: 6.5, color: 0xff7b54, sound: "hit_fist4",
+    cast({ game, enemy, point, hit, repeat, show }) {
+      show(point, 58);
+      const missingRatio = Math.max(0, Math.min(1, 1 - game.hp / Math.max(1, game.stats.maxHp)));
+      const lowHpMult = 1 + missingRatio * 0.6;
+      repeat(6, 0.08, idx => hit(enemy, (idx === 5 ? 1.8 : 1) * lowHpMult * (enemy.def.boss ? 1.3 : 1)));
+    },
+  },
+  {
+    id: "third_sr_skynetblow", source: "SR_SKYNETBLOW", icon: "sr_skynetblow", name: "Sky Net Blow", thirdJob: true,
+    description: ["Spin rapidly four times, damaging and pushing back all surrounding enemies while boosting movement speed.", "高速旋風連踢四圈掃蕩周圍敵人並擊退，同時獲得 5 秒移動速度 +20%。"],
+    type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 175, radius: 185, damage: 38,
+    duration: 5, cooldown: 6.5, color: 0xffd28c, sound: "hit_fist2",
+    cast({ point, area, repeat, buff }) {
+      repeat(4, 0.14, () => area(point, () => 1, { knock: 90 }));
+      buff({ speed: 0.2, flee: 0.1 });
+    },
+  },
+
+  // Guillotine Cross (十字斬首者)
+  {
+    id: "third_gc_rollingcutter", source: "GC_ROLLINGCUTTER", icon: "gc_rollingcutter", name: "Rolling Cutter", thirdJob: true,
+    description: ["Whirl your blades five times around yourself, shredding surrounding enemies with +15% critical chance.", "高速旋轉刀刃五次切碎周圍敵群，附帶 15% 額外暴擊率。"],
+    type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 180, radius: 195, damage: 33,
+    cooldown: 5.5, color: 0xcf9eff, sound: "sonicblow",
+    cast({ point, area, repeat }) { repeat(5, 0.11, () => area(point, () => 1, { critBonus: 0.15 })); },
+  },
+  {
+    id: "third_gc_crossimpact", source: "GC_CROSSIMPACT", icon: "gc_crossimpact", name: "Cross Impact", thirdJob: true,
+    description: ["Execute seven lethal cross slashes on a target, poisoning them and dealing +25% critical chance.", "瞬息對目標斬出七記致命十字斬，附帶 25% 額外暴擊率並施加劇毒。"],
+    type: "single", tags: ["physical", "melee", "single", "burst", "poison"], range: 240, damage: 27,
+    cooldown: 5.5, color: 0xb97dff, sound: "sonicblow",
+    cast({ enemy, point, hit, repeat, show }) {
+      show(point, 50);
+      repeat(7, 0.07, () => hit(enemy, 1, { critBonus: 0.25, poison: 5, poisonTime: 2 }));
+    },
+  },
+  {
+    id: "third_gc_hallucinationwalk", source: "GC_HALLUCINATIONWALK", icon: "gc_hallucinationwalk", name: "Hallucination Walk", thirdJob: true,
+    description: ["Enter phantom stride for 7 seconds: +35% dodge, +25% movement speed, +25% damage, and +20 haste.", "開啟幻影步 7 秒：迴避率 +35%、移動速度 +25%、傷害 +25%、冷卻加速 +20。"],
+    type: "buff", tags: ["buff", "neutral"], self: true, range: 260, duration: 7, cooldown: 16,
+    color: 0xd1b3ff, sound: "cloaking",
+    cast({ buff }) { buff({ flee: 0.35, speed: 0.25, damage: 0.25, haste: 20 }); },
+  },
+
+  // Shadow Chaser (魅影追蹤者)
+  {
+    id: "third_sc_triangleshot", source: "SC_TRIANGLESHOT", icon: "sc_triangleshot", name: "Triangle Shot", thirdJob: true,
+    description: ["Loose three piercing arrow waves in a line that deal rapid physical bursts and knock back enemies.", "朝直線連續射出三道貫穿三角箭影，造成多段高傷並擊退敵人。"],
+    type: "aoe", tags: ["physical", "area", "projectile", "neutral"], range: 520, length: 560, width: 105, damage: 46,
+    cooldown: 6, color: 0x99f0b8, sound: "hit_arrow",
+    cast({ point, line, repeat }) { repeat(3, 0.12, () => line(point, { knock: 95, critBonus: 0.15 })); },
+  },
+  {
+    id: "third_sc_fatalmenace", source: "SC_FATALMENACE", icon: "sc_fatalmenace", name: "Fatal Menace", thirdJob: true,
+    description: ["Sweep all nearby enemies twice, marking them to take 18% more damage (10% on bosses) for 5 seconds.", "雙重旋斬周圍敵群，並標記敵人 5 秒內受傷增加 18%（首領 10%）。"],
+    type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 185, radius: 195, damage: 64,
+    cooldown: 6.5, color: 0x8de0a8, sound: "attack_dagger",
+    cast({ point, area, repeat }) {
+      repeat(2, 0.18, () => area(point, () => 1, t => ({ mark: t.def.boss ? 0.1 : 0.18, markTime: 5 })));
+    },
+  },
+  {
+    id: "third_sc_feintbomb", source: "SC_FEINTBOMB", icon: "sc_feintbomb", name: "Feint Bomb", thirdJob: true,
+    description: ["Hide briefly while leaving a decoy explosive that detonates for massive damage and stuns regular enemies.", "短暫隱身並留下虛擊炸彈，0.45 秒後大範圍引爆並暈眩一般敵人 1.4 秒。"],
+    type: "zone", tags: ["physical", "ground", "area", "persistent", "fire"], self: true, range: 240, radius: 190, damage: 138,
+    duration: 2.5, cooldown: 8, color: 0xffa86b, sound: "ef_firehit",
+    cast({ game, point, field, buff, visualOnly }) {
+      if (!visualOnly) game.hidePlayer(2.0);
+      buff({ speed: 0.25 });
+      field(point, 1, 0, 1, { stun: 1.4, knock: 160 }, 0.45);
+    },
+  },
+
+  // Mechanic (機匠)
+  {
+    id: "third_nc_axetornado", source: "NC_AXETORNADO", icon: "nc_axetornado", name: "Axe Tornado", thirdJob: true,
+    description: ["Spin your weapon into a raging cyclone around you for four rapid wind-powered hits.", "揮舞戰斧捲起四段狂暴颶風，大範圍斬擊周圍所有敵人並擊退。"],
+    type: "aoe", tags: ["physical", "melee", "area", "wind"], self: true, range: 190, radius: 210, damage: 42,
+    cooldown: 5.5, color: 0xffc170, sound: "hammerfall",
+    cast({ point, area, repeat }) { repeat(4, 0.14, () => area(point, () => 1, { knock: 85 })); },
+  },
+  {
+    id: "third_nc_armscannon", source: "NC_ARMSCANNON", icon: "nc_armscannon", name: "Arms Cannon", thirdJob: true,
+    description: ["Fire a high-caliber cannon shell that blasts a huge area and deals +30% damage to elites and bosses.", "發射高威力機甲加農砲彈轟擊大範圍敵群，對菁英與首領傷害額外提高 30%。"],
+    type: "aoe", tags: ["physical", "area", "fire"], range: 470, radius: 175, damage: 136,
+    cooldown: 6.5, castTime: 0.25, color: 0xff8a4c, sound: "ef_fireball",
+    cast({ point, area }) { area(point, t => t.elite || t.def.boss ? 1.3 : 1, { knock: 140 }); },
+  },
+  {
+    id: "third_nc_magma_eruption", source: "NC_MAGMA_ERUPTION", icon: "nc_magma_eruption", name: "Magma Eruption", thirdJob: true,
+    description: ["Rupture the ground into a volcanic field with five lava pulses that stun and slow enemies.", "引爆地底岩漿形成火山噴發區域，連續五波火屬性爆發並暈眩、緩速敵人。"],
+    type: "zone", tags: ["physical", "ground", "area", "persistent", "fire"], ground: true, range: 400, radius: 190, damage: 38,
+    cooldown: 8.5, color: 0xff5a36, sound: "ef_firehit",
+    cast({ point, field }) { field(point, 5, 0.45, 1, { stun: 0.6, slow: 1.5 }); },
+  },
+
+  // Genetic (基因學者)
+  {
+    id: "third_gn_cartcannon", source: "GN_CARTCANNON", icon: "gn_cartcannon", name: "Cart Cannon", thirdJob: true,
+    description: ["Launch an explosive cart shell from long range, blasting a wide area with hybrid physical-magic power.", "從遠距離發射強力手推車加農砲，以物魔混合威力大範圍轟炸敵群。"],
+    type: "aoe", tags: ["hybrid", "area", "neutral"], range: 480, radius: 175, damage: 135,
+    cooldown: 6, color: 0xd9eb78, sound: "hammerfall",
+    cast({ point, area }) { area(point, () => 1, { knock: 120 }); },
+  },
+  {
+    id: "third_gn_cart_tornado", source: "GN_CART_TORNADO", icon: "gn_cart_tornado", name: "Cart Tornado", thirdJob: true,
+    description: ["Whirl your cart three times around you, smashing and scattering surrounding enemies.", "高速旋轉手推車連擊三次，大範圍重創並擊飛周圍敵人。"],
+    type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 185, radius: 205, damage: 54,
+    cooldown: 6.5, color: 0xe8d97b, sound: "hammerfall",
+    cast({ point, area, repeat }) { repeat(3, 0.16, () => area(point, () => 1, { knock: 165 })); },
+  },
+  {
+    id: "third_gn_crazyweed", source: "GN_CRAZYWEED", icon: "gn_crazyweed", name: "Crazy Weed", thirdJob: true,
+    description: ["Summon violent thorny vines that erupt four times over a huge area, poisoning and weakening enemies.", "召喚瘋狂棘草在超大範圍連續爆發四次，造成地屬性傷害、中毒並削弱敵方攻擊 20%。"],
+    type: "zone", tags: ["hybrid", "ground", "area", "persistent", "earth"], ground: true, range: 450, radius: 215, damage: 44,
+    cooldown: 8, color: 0x86db6e, sound: "ef_poisonattack",
+    cast({ point, field }) { field(point, 4, 0.4, 1, { poison: 6, poisonTime: 1.5, weaken: 0.2, weakenTime: 3 }); },
+  },
+
+  // Star Emperor (拳皇)
+  {
+    id: "third_sj_solarburst", source: "SJ_SOLARBURST", icon: "sj_solarburst", name: "Solar Burst", thirdJob: true,
+    description: ["Detonate blazing solar energy around yourself twice, burning and knocking back enemies.", "在自身周圍引發兩次熾熱太陽爆發，造成大範圍火屬性傷害並擊退敵人。"],
+    type: "aoe", tags: ["physical", "melee", "area", "fire"], self: true, range: 195, radius: 215, damage: 88,
+    cooldown: 6.5, color: 0xffa63d, sound: "ef_firehit",
+    cast({ point, area, repeat }) { repeat(2, 0.2, () => area(point, () => 1, { knock: 135 })); },
+  },
+  {
+    id: "third_sj_fullmoonkick", source: "SJ_FULLMOONKICK", icon: "sj_fullmoonkick", name: "Full Moon Kick", thirdJob: true,
+    description: ["Execute a blinding crescent kick across a wide ring, blinding regular foes and boosting crit chance by 20%.", "施展滿月迴旋踢掃擊周圍敵群，使一般敵人失明 1.5 秒並附帶 20% 額外暴擊率。"],
+    type: "aoe", tags: ["physical", "melee", "area", "neutral"], self: true, range: 190, radius: 210, damage: 132,
+    cooldown: 6, color: 0xffe994, sound: "hit_fist1",
+    cast({ point, area }) { area(point, () => 1, { blind: 1.5, critBonus: 0.2 }); },
+  },
+  {
+    id: "third_sj_fallingstar", source: "SJ_FALLINGSTAR", icon: "sj_fallingstar", name: "Falling Star", thirdJob: true,
+    description: ["Call down five cascading starfalls onto the target zone, dealing surging hybrid star damage.", "召喚五波星辰流星連續墜落轟炸目標區域，造成高額物魔混合傷害。"],
+    type: "zone", tags: ["hybrid", "ground", "area", "persistent", "neutral"], ground: true, range: 450, radius: 185, damage: 42,
+    cooldown: 7.5, color: 0xaad4ff, sound: "meteor",
+    cast({ point, field }) { field(point, 5, 0.3, 1, { critBonus: 0.15 }); },
+  },
+
+  // Soul Reaper (獵靈士)
+  {
+    id: "third_sp_soulexplosion", source: "SP_SOULEXPLOSION", icon: "sp_soulexplosion", name: "Soul Explosion", thirdJob: true,
+    description: ["Detonate spiritual energy around enemies, dealing massive ghost magic damage and +30% vs bosses.", "引爆敵群靈魂造成超大範圍念屬性爆發傷害，對首領追加 30% 傷害。"],
+    type: "aoe", tags: ["magic", "area", "ghost"], range: 470, radius: 190, damage: 138,
+    cooldown: 6.5, castTime: 0.25, color: 0xc299ff, sound: "ef_soulstrike",
+    cast({ point, area }) { area(point, t => t.def.boss ? 1.3 : 1); },
+  },
+  {
+    id: "third_sp_curseexplosion", source: "SP_CURSEEXPLOSION", icon: "sp_curseexplosion", name: "Curse Explosion", thirdJob: true,
+    description: ["Create a cursed spirit field that erupts four times, slowing enemies and increasing damage they take by 18%.", "展開邪靈詛咒領域連續爆發四次，緩速敵人並使其 4 秒內受傷增加 18%（首領 10%）。"],
+    type: "zone", tags: ["magic", "ground", "area", "persistent", "ghost"], ground: true, range: 460, radius: 180, damage: 42,
+    cooldown: 8, color: 0x9c6eff, sound: "ef_soulstrike",
+    cast({ point, field }) {
+      field(point, 4, 0.4, 1, t => ({ slow: 1.5, mark: t.def.boss ? 0.1 : 0.18, markTime: 4 }));
+    },
+  },
+  {
+    id: "third_sp_soulunity", source: "SP_SOULUNITY", icon: "sp_soulunity", name: "Soul Unity", thirdJob: true,
+    description: ["Harmonize your spirit for 8 seconds: recover 15% HP, gain +25% damage, +20 haste, and +15% damage reduction.", "靈魂凝聚 8 秒：立即恢復 15% HP，並獲得傷害 +25%、冷卻加速 +20、減傷 +15%。"],
+    type: "buff", tags: ["buff", "ghost"], self: true, range: 350, duration: 8, cooldown: 16,
+    color: 0xd9c2ff, sound: "ef_angelus", allowWithoutEnemy: true,
+    cast({ game, buff, visualOnly }) {
+      buff({ damage: 0.25, haste: 20, reduction: 0.15 });
+      if (!visualOnly) game.healPlayer(game.stats.maxHp * 0.15);
+    },
+  },
+
+  // Kagerou / Oboro (影狼 / 朧)
+  {
+    id: "third_ko_huumaranka", source: "KO_HUUMARANKA", icon: "ko_huumaranka", name: "Swirling Petal", thirdJob: true,
+    description: ["Hurl giant spinning Huuma shurikens across a wide zone for four slicing waves.", "投擲巨型風魔手裏劍形成亂華風暴，在目標區域連續斬擊四波。"],
+    type: "zone", tags: ["physical", "ground", "area", "persistent", "neutral"], ground: true, range: 460, radius: 190, damage: 46,
+    cooldown: 6.5, color: 0xff9ec2, sound: "nj_throw",
+    cast({ point, field }) { field(point, 4, 0.3, 1, { critBonus: 0.15 }); },
+  },
+  {
+    id: "third_ko_happokunai", source: "KO_HAPPOKUNAI", icon: "ko_happokunai", name: "Kunai Explosion", thirdJob: true,
+    description: ["Scatter explosive kunai in all directions around yourself twice, shredding nearby foes.", "朝自身周圍八方連續撒出兩波爆裂苦無，大範圍重創並擊退敵群。"],
+    type: "aoe", tags: ["physical", "area", "neutral"], self: true, range: 210, radius: 225, damage: 78,
+    cooldown: 6, color: 0xb8dcff, sound: "nj_throw",
+    cast({ point, area, repeat }) { repeat(2, 0.18, () => area(point, () => 1, { knock: 110 })); },
+  },
+  {
+    id: "third_ko_izayoi", source: "KO_IZAYOI", icon: "ko_izayoi", name: "16th Night", thirdJob: true,
+    description: ["Channel shinobi arts for 9 seconds: +40% casting haste, +25 haste, +30% damage, and +15% dodge.", "發動十六夜 9 秒：詠唱加速 +40%、冷卻加速 +25、傷害 +30%、迴避率 +15%。"],
+    type: "buff", tags: ["buff", "neutral"], self: true, range: 350, duration: 9, cooldown: 16,
+    color: 0xb0c8ff, sound: "ef_angelus",
+    cast({ buff }) { buff({ castHaste: 0.4, haste: 25, damage: 0.3, flee: 0.15 }); },
+  },
+
+  // Rebellion (反叛者)
+  {
+    id: "third_rl_firedance", source: "RL_FIREDANCE", icon: "rl_firedance", name: "Fire Dance", thirdJob: true,
+    description: ["Spin and unleash four rapid 360-degree gun barrages around yourself with +15% critical chance.", "高速旋轉對周圍 360 度連續傾瀉四波圓桌火力掃射，附帶 15% 額外暴擊率。"],
+    type: "aoe", tags: ["physical", "area", "fire"], self: true, range: 220, radius: 230, damage: 45,
+    cooldown: 5.5, color: 0xffb35c, sound: "gs_desperado",
+    cast({ point, area, repeat }) { repeat(4, 0.12, () => area(point, () => 1, { critBonus: 0.15 })); },
+  },
+  {
+    id: "third_rl_fire_rain", source: "RL_FIRE_RAIN", icon: "rl_fire_rain", name: "Fire Rain", thirdJob: true,
+    description: ["Sweep a blazing line of heavy machine-gun fire through every enemy ahead across three bursts.", "朝直線掃射三波炙熱火雨彈幕，貫穿路徑上所有敵人並造成火屬性傷害。"],
+    type: "aoe", tags: ["physical", "area", "projectile", "fire"], range: 540, length: 590, width: 120, damage: 50,
+    cooldown: 6.5, color: 0xff7a45, sound: "gs_rapidshower",
+    cast({ point, line, repeat }) { repeat(3, 0.14, () => line(point, { knock: 90 })); },
+  },
+  {
+    id: "third_rl_hammer_of_god", source: "RL_HAMMER_OF_GOD", icon: "rl_hammer_of_god", name: "Hammer of God", thirdJob: true,
+    description: ["Call down an orbital strike that obliterates enemies in a huge area, stunning foes and dealing +40% damage to bosses.", "召喚天降重擊轟炸超大範圍，暈眩一般敵人 1.6 秒並對首領造成 140% 毀滅傷害。"],
+    type: "aoe", tags: ["physical", "ground", "area", "neutral"], ground: true, range: 540, radius: 220, damage: 158,
+    cooldown: 8.5, castTime: 0.35, color: 0xffe478, sound: "gs_tripleaction",
+    cast({ point, area }) { area(point, t => t.def.boss ? 1.4 : 1, { stun: 1.6, knock: 160 }); },
+  },
+];
+
+const byId = new Map([...Object.values(skills), ...additionalSkills, ...thirdJobSkills].map(skill => [
   skill.id, { ...skill, name: [Array.isArray(skill.name) ? skill.name[0] : skill.name,
-    ORIGINAL_ADVANCED_SKILL_NAMES[skill.source]] },
+    ORIGINAL_ADVANCED_SKILL_NAMES[skill.source] ?? (Array.isArray(skill.name) ? skill.name[1] : skill.name)] },
 ]));
 
 const skillGroups = {
@@ -637,19 +1048,62 @@ const skillGroups = {
   creator: ["advanced_acid_bomb", "advanced_sphere_mine", "advanced_cultivation", "advanced_berserk_pitcher", "advanced_slim_pitcher", "advanced_full_protection"],
 };
 
+const thirdJobSkillGroups = {
+  rune_knight: ["third_rk_ignition", "third_rk_dragonbreath", "third_rk_hundredspear"],
+  royal_guard: ["third_lg_rayofgenesis", "third_lg_overbrand", "third_lg_earthdrive"],
+  warlock: ["third_wl_crimsonrock", "third_wl_comet", "third_wl_chainlightning"],
+  sorcerer: ["third_so_psychicwave", "third_so_diamonddust", "third_so_varetyrspear"],
+  ranger: ["third_ra_arrowstorm", "third_ra_aimedbolt", "third_ra_unlimit"],
+  minstrel: ["third_wm_severe_rainstorm", "third_wm_metalicsound", "third_wm_reverberation"],
+  wanderer: ["third_wm_severe_rainstorm", "third_wm_metalicsound", "third_wm_reverberation"],
+  arch_bishop: ["third_ab_adoramus", "third_ab_judex", "third_ab_highnessheal"],
+  sura: ["third_sr_tigercannon", "third_sr_gateofhell", "third_sr_skynetblow"],
+  guillotine_cross: ["third_gc_rollingcutter", "third_gc_crossimpact", "third_gc_hallucinationwalk"],
+  shadow_chaser: ["third_sc_triangleshot", "third_sc_fatalmenace", "third_sc_feintbomb"],
+  mechanic: ["third_nc_axetornado", "third_nc_armscannon", "third_nc_magma_eruption"],
+  genetic: ["third_gn_cartcannon", "third_gn_cart_tornado", "third_gn_crazyweed"],
+  star_emperor: ["third_sj_solarburst", "third_sj_fullmoonkick", "third_sj_fallingstar"],
+  soul_reaper: ["third_sp_soulexplosion", "third_sp_curseexplosion", "third_sp_soulunity"],
+  kagerou: ["third_ko_huumaranka", "third_ko_happokunai", "third_ko_izayoi"],
+  oboro: ["third_ko_huumaranka", "third_ko_happokunai", "third_ko_izayoi"],
+  rebellion: ["third_rl_firedance", "third_rl_fire_rain", "third_rl_hammer_of_god"],
+};
+
 // Two early nodes in each existing specialization, with shared performer skills kept in the same branch.
 for (const ids of Object.values(skillGroups)) {
-  ids.forEach((id,index)=>Object.assign(byId.get(id), { branch: Math.floor(index / 2), row: index % 2 }));
+  ids.forEach((id, index) => Object.assign(byId.get(id), { branch: Math.floor(index / 2), row: index % 2 }));
+}
+
+// One 3rd-job signature node per specialization branch (row 2 for 2nd-job trees, row 0 for extended 1st-job trees).
+for (const [thirdId, ids] of Object.entries(thirdJobSkillGroups)) {
+  const isAwakening = thirdId === "kagerou" || thirdId === "oboro" || thirdId === "rebellion";
+  ids.forEach((id, index) => Object.assign(byId.get(id), { branch: index % 3, row: isAwakening ? 0 : 2 }));
 }
 
 export const isAdvancedSkill = id => byId.has(id);
 
+export function thirdJobSkillsFor(character) {
+  const third = thirdJobAdvancement(character);
+  if (!third) return [];
+  return (thirdJobSkillGroups[third.id] ?? []).map(id => byId.get(id)).filter(Boolean);
+}
+
 export function advancedSkillFor(character) {
-  return hasGlastAdvancement(character) ? byId.get(skills[character.advancedJob].id) : undefined;
+  if (!hasGlastAdvancement(character)) return undefined;
+  const primary = skills[character.advancedJob];
+  if (primary) return byId.get(primary.id);
+  if (hasThirdJob(character)) return thirdJobSkillsFor(character)[0];
+  return undefined;
 }
 
 export function advancedSkillsFor(character) {
-  return hasGlastAdvancement(character) ? skillGroups[character.advancedJob].map(id => byId.get(id)) : [];
+  const isThird = hasThirdJob(character);
+  setEvaluatedThirdJob(isThird);
+  const baseList = hasGlastAdvancement(character)
+    ? (skillGroups[character.advancedJob] ?? []).map(id => byId.get(id)).filter(Boolean)
+    : [];
+  if (!isThird) return baseList;
+  return [...baseList, ...thirdJobSkillsFor(character)];
 }
 
 const talentId = skill => `${skill.id}.mastery`;
@@ -663,29 +1117,66 @@ export function advancedTalentIdsFor(character) {
   return advancedSkillsFor(character).map(talentId);
 }
 
+export function thirdJobTalentIdsFor(character) {
+  return thirdJobSkillsFor(character).map(talentId);
+}
+
 export function registerAdvancedTalents(registry, jobs, text) {
-  for (const { id: job } of jobs) {
-    const column = Math.max(4, ...Object.values(registry).filter(talent=>talent.job===job&&!talent.advanced)
-      .map(talent=>Math.ceil(talent.col)+1));
-    for (const gender of job === "bard" ? ["m", "f"] : ["m"]) {
-      const advancement = glastAdvancement({ job, look: { gender } });
-      if (!advancement) continue;
-      for (const skill of advancedSkillsFor({ job, look: { gender }, advancedJob: advancement.id })) {
-        const ward = skill.type === "buff";
-        const id = talentId(skill);
-        registry[id] = {
-          id, job, advanced: true, branch: skill.branch, row: skill.row, col: column, icon: skill.icon, maxRank: 5,
-          get name() { return text(...skill.name); },
-          mod: { skill: skill.id, per: ward ? { duration: 0.1, cd: 0.03 } : { dmg: 0.08, cd: 0.03 } },
-          desc(rank) {
-            const bonus = (ward ? 10 : 8) * rank;
-            const skillName = text(...skill.name);
-            return text(
-              `${ward ? "Duration" : skill.healing ? "Healing power" : "Damage"} +${bonus}% and cooldown haste +${3 * rank} for ${skillName}.`,
-              `「${skillName}」${ward ? "持續時間" : skill.healing ? "治療威力" : "傷害"} +${bonus}%，冷卻加速 +${3 * rank}。`,
-            );
-          },
-        };
+  const allJobs = [...jobs];
+  for (const extId of ["ninja", "gunslinger"]) {
+    if (!allJobs.some(j => j.id === extId)) allJobs.push({ id: extId });
+  }
+  for (const { id: job } of allJobs) {
+    const column = Math.max(4, ...Object.values(registry).filter(talent => talent.job === job && !talent.advanced)
+      .map(talent => Math.ceil(talent.col) + 1));
+    for (const gender of (job === "bard" || job === "ninja") ? ["m", "f"] : ["m"]) {
+      const dummyBase = { job, look: { gender } };
+      const advancement = glastAdvancement(dummyBase);
+      if (advancement) {
+        for (const skill of advancedSkillsFor({ job, look: { gender }, advancedJob: advancement.id })) {
+          const ward = skill.type === "buff";
+          const id = talentId(skill);
+          registry[id] = {
+            id, job, advanced: true, branch: skill.branch, row: skill.row, col: column, icon: skill.icon, maxRank: 5,
+            get name() { return text(...skill.name); },
+            mod: { skill: skill.id, per: ward ? { duration: 0.1, cd: 0.03 } : { dmg: 0.08, cd: 0.03 } },
+            desc(rank) {
+              const bonus = (ward ? 10 : 8) * rank;
+              const skillName = text(...skill.name);
+              return text(
+                `${ward ? "Duration" : skill.healing ? "Healing power" : "Damage"} +${bonus}% and cooldown haste +${3 * rank} for ${skillName}.`,
+                `「${skillName}」${ward ? "持續時間" : skill.healing ? "治療威力" : "傷害"} +${bonus}%，冷卻加速 +${3 * rank}。`,
+              );
+            },
+          };
+        }
+      }
+      // Register 3rd Job & Upper Extended skill mastery nodes
+      const third = thirdJobAdvancement(dummyBase);
+      if (third) {
+        for (const skill of thirdJobSkillsFor(dummyBase)) {
+          const ward = skill.type === "buff";
+          const id = talentId(skill);
+          registry[id] = {
+            id, job, advanced: true, thirdJob: true, branch: skill.branch, row: skill.row, col: column, icon: skill.icon, maxRank: 5,
+            get name() { return text(`[3rd] ${skill.name[0]}`, `【三轉】${skill.name[1]}`); },
+            mod: { skill: skill.id, per: ward ? { duration: 0.12, cd: 0.04 } : { dmg: 0.12, cd: 0.04 } },
+            stat(stats, rank) {
+              if (stats.ext) stats.ext.thirdJob = true;
+              stats.maxHpPct = (stats.maxHpPct ?? 0) + 0.03 * rank;
+              stats.damageMult = (stats.damageMult ?? 1) * (1 + 0.03 * rank);
+            },
+            desc(rank) {
+              const bonus = 12 * rank;
+              const passive = 3 * rank;
+              const skillName = text(...skill.name);
+              return text(
+                `[3rd Job] ${ward ? "Duration" : skill.healing ? "Healing power" : "Damage"} +${bonus}% & haste +${4 * rank} for ${skillName}. Passive: Max HP +${passive}%, Total Damage +${passive}%.`,
+                `【三轉】「${skillName}」${ward ? "持續時間" : skill.healing ? "治療威力" : "傷害"} +${bonus}%、冷卻加速 +${4 * rank}；被動：最大 HP +${passive}%、全傷害 +${passive}%。`,
+              );
+            },
+          };
+        }
       }
     }
   }
@@ -720,7 +1211,7 @@ export function registerAdvancedSkills(registry, Weapon, { text, ring, decal, so
       this.castTime = skill.castTime ?? 0;
       this.castKind = skill.radius ? "area" : "single";
       this.noRepeat = skill.healing || skill.noRepeat || false;
-      if (skill.damage) this.cfg = { dmg: level => skill.damage * (1 + 0.16 * (level - 1)) };
+      if (skill.damage) this.cfg = { dmg: level => skill.damage * (1 + (skill.thirdJob ? 0.2 : 0.16) * (level - 1)) };
     }
 
     aspects() {
@@ -904,9 +1395,11 @@ export function registerAdvancedSkills(registry, Weapon, { text, ring, decal, so
         if (skill.damage) {
           const elements = {
             neutral: ["Neutral", "無屬性"], holy: ["Holy", "聖屬性"], water: ["Water", "水屬性"],
-            ghost: ["Ghost", "念屬性"], poison: ["Poison", "毒屬性"],
+            ghost: ["Ghost", "念屬性"], poison: ["Poison", "毒屬性"], fire: ["Fire", "火屬性"],
+            wind: ["Wind", "風屬性"], earth: ["Earth", "地屬性"],
           };
-          facts.push(text(...elements[skill.tags.at(-1)]));
+          const elem = elements[skill.tags.at(-1)] ?? elements.neutral;
+          facts.push(text(...elem));
           facts.push(text(`Base hit damage ${skill.damage}`, `單次基礎傷害 ${skill.damage}`));
         }
         facts.push(text(`Base cooldown ${skill.cooldown} s`, `基礎冷卻 ${skill.cooldown} 秒`));

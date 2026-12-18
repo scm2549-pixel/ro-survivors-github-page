@@ -1,0 +1,223 @@
+/* Stage 1 Mod: No-Flip Instant Picker, Pause Menu QoL, and 3rd Job Promotion UI */
+
+/* --- Instant No-Flip Mode --- */
+body.mod-no-flip #picker,
+body.mod-no-flip #picker .pk-slot,
+body.mod-no-flip #picker .pk-pop,
+body.mod-no-flip #picker .pk-card,
+body.mod-no-flip #picker .pk-back,
+body.mod-no-flip #picker .pk-flash,
+body.mod-no-flip #drop-reveal,
+body.mod-no-flip #drop-reveal .dr-inner,
+body.mod-no-flip #drop-reveal .dr-card,
+body.mod-no-flip #drop-reveal .dr-rays,
+body.mod-no-flip #drop-reveal .dr-glow {
+  animation: none !important;
+  transition: none !important;
+}
+
+body.mod-no-flip #pk-aura,
+body.mod-no-flip #picker .dr-p,
+body.mod-no-flip #drop-reveal .dr-p {
+  display: none !important;
+}
+
+body.mod-no-flip #picker .pk-slot {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* --- 3rd Job Promotion Button --- */
+.mod-thirdjob-btn {
+  background: linear-gradient(180deg, #b87cff, #6f35c8) !important;
+  border-color: #4b1d94 !important;
+  color: #fff !important;
+  font-weight: 800;
+}
+
+.mod-thirdjob-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* --- 3rd Job Promotion Modal --- */
+#mod-third-job-modal {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  color: var(--ro-text, #24304f);
+  font-family: "Microsoft JhengHei", Nunito, "Segoe UI", sans-serif;
+}
+
+#mod-third-job-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#mod-third-job-modal::backdrop {
+  background: rgb(12 20 44 / 68%);
+}
+
+#mod-third-job-modal > .ro-title {
+  margin: 0;
+  background: linear-gradient(180deg, #8e56e8, #5729a8);
+  color: #fff;
+}
+
+#mod-third-job-modal > .ro-body {
+  overflow: auto;
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mod-tj-select-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mod-tj-select-row select {
+  flex: 1;
+  min-width: 180px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ro-border, #6b7ba8);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ro-text, #24304f);
+  background: #fff;
+}
+
+.mod-tj-card {
+  background: var(--ro-panel-2, #eaeff9);
+  border: 1px solid var(--ro-line, #d3dbef);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.mod-tj-arrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.mod-tj-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #6f35c8;
+  color: #fff;
+}
+
+.mod-tj-badge.done {
+  background: #2f8f54;
+}
+
+.mod-tj-perks {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.mod-tj-skills {
+  display: grid;
+  gap: 8px;
+}
+
+.mod-tj-skill {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 10px;
+  align-items: start;
+  background: #fff;
+  border: 1px solid var(--ro-line, #d3dbef);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.mod-tj-skill img {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+  border-radius: 6px;
+  border: 1px solid #c5cee8;
+  background: #f5f7fc;
+}
+
+.mod-tj-skill b {
+  display: block;
+  color: #4b1d94;
+  font-size: 14px;
+}
+
+.mod-tj-skill small {
+  display: block;
+  color: var(--ro-muted, #5d6887);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.mod-tj-status {
+  margin: 0;
+  font-weight: 700;
+  color: #2f6c47;
+}
+
+.mod-tj-status.err {
+  color: #a62b2b;
+}
+
+/* --- Pause Menu QoL Panel (HANS-style) --- */
+#mod-pause-qol {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ro-line, #d3dbef);
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.mod-qol-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  align-items: start;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--ro-panel-2, #eaeff9);
+  border: 1px solid var(--ro-line, #d3dbef);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.mod-qol-row input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: #5729a8;
+  cursor: pointer;
+}
+
+.mod-qol-row b {
+  display: block;
+  color: var(--ro-blue-3, #24418e);
+  font-size: 13px;
+}
+
+.mod-qol-row small {
+  display: block;
+  color: var(--ro-muted, #5e6a87);
+  font-size: 11.5px;
+  line-height: 1.35;
+}

@@ -14,17 +14,67 @@ const ADVANCEMENTS = Object.freeze({
 });
 const gypsy = { id: "gypsy", en: "Gypsy", zh: "冷豔舞姬" };
 
+// Stage 1 Mod: 3rd Jobs & Upper Extended Jobs
+export const THIRD_JOBS = Object.freeze({
+  knight: { id: "rune_knight", advId: "lord_knight", en: "Rune Knight", zh: "盧恩騎士" },
+  crusader: { id: "royal_guard", advId: "paladin", en: "Royal Guard", zh: "皇家禁衛軍" },
+  wizard: { id: "warlock", advId: "high_wizard", en: "Warlock", zh: "咒術士" },
+  sage: { id: "sorcerer", advId: "professor", en: "Sorcerer", zh: "妖術師" },
+  hunter: { id: "ranger", advId: "sniper", en: "Ranger", zh: "遊俠" },
+  bard: { id: "minstrel", advId: "clown", en: "Minstrel", zh: "宮廷樂師" },
+  priest: { id: "arch_bishop", advId: "high_priest", en: "Arch Bishop", zh: "大主教" },
+  monk: { id: "sura", advId: "champion", en: "Sura", zh: "修羅" },
+  assassin: { id: "guillotine_cross", advId: "assassin_cross", en: "Guillotine Cross", zh: "十字斬首者" },
+  rogue: { id: "shadow_chaser", advId: "stalker", en: "Shadow Chaser", zh: "魅影追蹤者" },
+  blacksmith: { id: "mechanic", advId: "whitesmith", en: "Mechanic", zh: "機匠" },
+  alchemist: { id: "genetic", advId: "creator", en: "Genetic", zh: "基因學者" },
+  star_gladiator: { id: "star_emperor", advId: "star_emperor", en: "Star Emperor", zh: "拳皇", extended: true },
+  soul_linker: { id: "soul_reaper", advId: "soul_reaper", en: "Soul Reaper", zh: "獵靈士", extended: true },
+  ninja: { id: "kagerou", advId: "kagerou", en: "Kagerou", zh: "影狼", extended: true },
+  gunslinger: { id: "rebellion", advId: "rebellion", en: "Rebellion", zh: "反叛者", extended: true },
+});
+const wanderer = Object.freeze({ id: "wanderer", advId: "gypsy", en: "Wanderer", zh: "浪跡舞者" });
+const oboro = Object.freeze({ id: "oboro", advId: "oboro", en: "Oboro", zh: "朧", extended: true });
+
+export function thirdJobAdvancement(character) {
+  if (!character || character.dev) return null;
+  const job = character.job;
+  if (!Object.hasOwn(THIRD_JOBS, job)) return null;
+  if (job === "bard" && character.look?.gender === "f") return wanderer;
+  if (job === "ninja" && character.look?.gender === "f") return oboro;
+  return THIRD_JOBS[job];
+}
+
+export function hasThirdJob(character) {
+  const third = thirdJobAdvancement(character);
+  return !!third && !!character?.thirdJob && character.thirdJob === third.id;
+}
+
 export function glastAdvancement(character) {
-  if (character.dev || !Object.hasOwn(ADVANCEMENTS, character.job)) return null;
-  return character.job === "bard" && character.look?.gender === "f" ? gypsy : ADVANCEMENTS[character.job];
+  if (!character || character.dev) return null;
+  if (Object.hasOwn(ADVANCEMENTS, character.job)) {
+    const base = character.job === "bard" && character.look?.gender === "f" ? gypsy : ADVANCEMENTS[character.job];
+    if (hasThirdJob(character)) {
+      const third = thirdJobAdvancement(character);
+      // Keep base.id so existing advanced outfits and 2nd-job skill groups stay 100% intact.
+      return { id: base.id, en: third.en, zh: third.zh, thirdId: third.id };
+    }
+    return base;
+  }
+  // Extended classes only return an advancement once promoted to 3rd Job so Glast Heim story remains untouched.
+  if (hasThirdJob(character)) {
+    const third = thirdJobAdvancement(character);
+    return { id: third.advId, en: third.en, zh: third.zh, thirdId: third.id };
+  }
+  return null;
 }
 
 export function hasGlastAdvancement(character) {
-  return !!character.advancedJob && character.advancedJob === glastAdvancement(character)?.id;
+  return !!character?.advancedJob && character.advancedJob === glastAdvancement(character)?.id;
 }
 
 export function glastStoryCleared(character) {
-  return !!character.glastRescued && (!glastAdvancement(character) || hasGlastAdvancement(character));
+  return !!character?.glastRescued && (!glastAdvancement(character) || hasGlastAdvancement(character));
 }
 
 const GLAST_PRINCESS_SPRITE = "npc_princess_traveler";
