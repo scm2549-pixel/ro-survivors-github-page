@@ -676,3 +676,87 @@
   gap: 4px;
   align-items: flex-end;
 }
+
+
+/* --- Stage 6 Mod: 20-Star Musou Edition (6-Tier Card Glow & Prismatic ★20) --- */
+@keyframes mod-prismatic-glow {
+  0%   { border-color: #ff4544; box-shadow: 0 0 12px rgba(255, 69, 68, 0.78); }
+  25%  { border-color: #ffb829; box-shadow: 0 0 12px rgba(255, 184, 41, 0.78); }
+  50%  { border-color: #29d9c2; box-shadow: 0 0 12px rgba(41, 217, 194, 0.78); }
+  75%  { border-color: #9e54ff; box-shadow: 0 0 12px rgba(158, 84, 255, 0.78); }
+  100% { border-color: #ff4544; box-shadow: 0 0 12px rgba(255, 69, 68, 0.78); }
+}
+
+.card-starred.cs1 {
+  border-color: #d99b1e !important;
+  box-shadow: 0 0 6px rgba(217, 155, 30, 0.48) !important;
+}
+
+.card-starred.cs2 {
+  border-color: #b44ce8 !important;
+  box-shadow: 0 0 8px rgba(180, 76, 232, 0.55) !important;
+}
+
+.card-starred.cs3 {
+  border-color: #ff4544 !important;
+  box-shadow: 0 0 9px rgba(255, 69, 68, 0.62) !important;
+}
+
+.card-starred.cs4 {
+  border-color: #16b8e8 !important;
+  box-shadow: 0 0 10px rgba(22, 184, 232, 0.7) !important;
+}
+
+.card-starred.cs5 {
+  border-color: #ff8c1a !important;
+  box-shadow: 0 0 11px rgba(255, 120, 20, 0.78), 0 0 0 1px #ffd466 inset !important;
+}
+
+.card-starred.cs6 {
+  border-width: 2px !important;
+  animation: mod-prismatic-glow 2.6s linear infinite !important;
+}
+
+.card-star-badge.s1 { background: rgba(168, 106, 8, 0.94); }
+.card-star-badge.s2 { background: rgba(126, 36, 184, 0.94); }
+.card-star-badge.s3 { background: linear-gradient(180deg, #ff6b3d, #c81c1c); }
+.card-star-badge.s4 { background: linear-gradient(180deg, #27c8f5, #1262b8); }
+.card-star-badge.s5 { background: linear-gradient(180deg, #ffb938, #c93b0c); }
+.card-star-badge.s6 {
+  background: linear-gradient(90deg, #ff3e55, #ffaa1d, #19c9a8, #7b4dff);
+  box-shadow: 0 0 6px rgba(255, 160, 60, 0.8);
+}
+
+.card-star-tip.s1 { color: #b87300; }
+.card-star-tip.s2 { color: #8a2be2; }
+.card-star-tip.s3 { color: #d92626; }
+.card-star-tip.s4 { color: #0b7bb8; }
+.card-star-tip.s5 { color: #c74708; }
+.card-star-tip.s6 {
+  background: linear-gradient(90deg, #d91e48, #d47b00, #0d9488, #6d28d9);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 900;
+}
+
+.mod-cs-item.cs2 { border-color: #caa0eb; background: #fcf9ff; }
+.mod-cs-item.cs3 { border-color: #ff8e80; background: linear-gradient(180deg, #fffaf5, #fff0ec); }
+.mod-cs-item.cs4 { border-color: #5bc6eb; background: linear-gradient(180deg, #f3fbff, #e6f5ff); }
+.mod-cs-item.cs5 { border-color: #ff9c40; background: linear-gradient(180deg, #fff9ee, #ffedd6); }
+.mod-cs-item.cs6 {
+  border-width: 2px;
+  background: linear-gradient(135deg, #fff6f8 0%, #fffbe8 35%, #eefdf9 70%, #f5f0ff 100%);
+  animation: mod-prismatic-glow 2.6s linear infinite;
+}
+
+.mod-cs-guide span.musou {
+  background: linear-gradient(90deg, #ff4558, #d97706, #7c3aed);
+  border-color: #7c3aed;
+  color: #fff;
+}
+
+.mod-cs-max.s6 {
+  background: linear-gradient(90deg, #d91e48, #d47b00, #0d9488, #6d28d9);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

@@ -17,10 +17,29 @@ const MAX_TIER = 11;
 const MYTHIC_QUALITY = 6;
 
 const CARD_STAR_STEP = 1000000;
-const CARD_STAR_MAX = 5;
-const CARD_STAR_MULTS = [1, 1.5, 2.2, 3.2, 4.5, 6.5];
-const CARD_SYNTH_COST = [500, 1000, 2000, 4000, 8000];
-const CARD_FEED_BASE_QTY = [0, 2, 3, 4, 5];
+const CARD_STAR_MAX = 20;
+const CARD_STAR_MULTS = [1,1.5,2.2,3.2,4.5,6.5,9.8,14.5,22,33,50,70,95,130,175,235,315,420,560,750,1000];
+const CARD_SYNTH_COST = [
+  500, 1000, 2000, 4000, 8000,
+  12000, 16000, 20000, 25000, 30000,
+  35000, 40000, 45000, 50000, 55000,
+  60000, 65000, 70000, 75000, 80000,
+];
+const CARD_FEED_BASE_QTY = [
+  0, 2, 3, 4, 5,
+  6, 7, 8, 9, 10,
+  10, 10, 10, 10, 10,
+  10, 10, 10, 10, 10,
+];
+
+function cardStarTier(star) {
+  if (star >= 20) return 6;
+  if (star >= 15) return 5;
+  if (star >= 10) return 4;
+  if (star >= 5) return 3;
+  if (star >= 3) return 2;
+  return star >= 1 ? 1 : 0;
+}
 
 const QUALITY_NAMES = ["普通", "優良", "稀有", "史詩", "傳說", "聖物", "神話"];
 const COMPOUND_NAMES = {
@@ -657,29 +676,48 @@ function openWorkshopModal(initialTab = "forge") {
       return;
     }
 
-    if (mode === "feed") {
+    if (mode === "feed" || mode === "feedMax") {
       if (curStar <= 0) return;
-      const needBase = CARD_FEED_BASE_QTY[curStar] ?? 5;
-      if (have < 1 || haveBase < needBase) {
-        message = `材料不足：需要 1 張【${api.cardName(cardId)}】與 ${needBase} 張同名原卡（目前原卡 ${haveBase} 張）。`;
-        messageErr = true;
-        render();
-        return;
+      const maxSteps = mode === "feedMax" ? CARD_STAR_MAX - curStar : 1;
+      let targetStar = curStar;
+      let totalBaseUsed = 0;
+      let totalKafraUsed = 0;
+      let remBase = haveBase;
+      let remKafra = stash.kafra;
+      for (let s = 0; s < maxSteps; s++) {
+        const nxtStar = targetStar + 1;
+        const nxtId = makeStarCardId(baseId, nxtStar);
+        if (nxtStar > CARD_STAR_MAX || !cardDefs[nxtId]) break;
+        const needB = CARD_FEED_BASE_QTY[targetStar] ?? 10;
+        const needK = CARD_SYNTH_COST[targetStar] ?? 80000;
+        if (remBase < needB || remKafra < needK) break;
+        remBase -= needB;
+        remKafra -= needK;
+        totalBaseUsed += needB;
+        totalKafraUsed += needK;
+        targetStar = nxtStar;
       }
-      if (stash.kafra < unitCost) {
-        message = `卡普拉點數不足（需要 ${fmt(unitCost)} 點，目前 ${fmt(stash.kafra)} 點）。`;
+      if (targetStar === curStar) {
+        const needBase = CARD_FEED_BASE_QTY[curStar] ?? 10;
+        if (have < 1 || haveBase < needBase) {
+          message = `材料不足：需要 1 張【${api.cardName(cardId)}】與 ${needBase} 張同名原卡（目前原卡 ${haveBase} 張）。`;
+        } else {
+          message = `卡普拉點數不足（需要 ${fmt(unitCost)} 點，目前 ${fmt(stash.kafra)} 點）。`;
+        }
         messageErr = true;
         render();
         return;
       }
       backupAccountOnce();
+      const finalId = makeStarCardId(baseId, targetStar);
       cards[cardId] = have - 1;
       if (cards[cardId] <= 0) delete cards[cardId];
-      cards[baseId] = haveBase - needBase;
+      cards[baseId] = haveBase - totalBaseUsed;
       if (cards[baseId] <= 0) delete cards[baseId];
-      cards[nextId] = (cards[nextId] ?? 0) + 1;
-      api.writeStash({ ...stash, kafra: stash.kafra - unitCost, cards });
-      message = `吃原卡升星成功！已合成【${api.cardName(nextId)}】×1（能力倍率 ×${CARD_STAR_MULTS[curStar + 1]}）！`;
+      cards[finalId] = (cards[finalId] ?? 0) + 1;
+      api.writeStash({ ...stash, kafra: stash.kafra - totalKafraUsed, cards });
+      api.playUi?.("bs_refinesuccess", 0.55);
+      message = `${mode === "feedMax" && targetStar - curStar > 1 ? `連吃原卡直衝 ${targetStar - curStar} 星成功！` : "吃原卡升星成功！"}已合成【${api.cardName(finalId)}】×1（能力倍率 ×${fmt(CARD_STAR_MULTS[targetStar])}，消耗原卡 ×${totalBaseUsed}、${fmt(totalKafraUsed)} 點）！`;
       messageErr = false;
       markDirty();
       render();
@@ -887,21 +925,37 @@ function openWorkshopModal(initialTab = "forge") {
       const baseCount = cardsMap[baseId] ?? 0;
       const nextId = makeStarCardId(baseId, star + 1);
       const nextDef = star < CARD_STAR_MAX ? cardDefs[nextId] : null;
-      const unitCost = CARD_SYNTH_COST[star] ?? 8000;
-      const needBase = CARD_FEED_BASE_QTY[star] ?? 0;
+      const unitCost = CARD_SYNTH_COST[star] ?? 80000;
+      const needBase = CARD_FEED_BASE_QTY[star] ?? 10;
       const canPair = !!nextDef && count >= 2 && stash.kafra >= unitCost;
       const pairMaxCnt = nextDef ? Math.min(Math.floor(count / 2), Math.floor(stash.kafra / unitCost)) : 0;
       const canFeed = !!nextDef && star >= 1 && baseCount >= needBase && stash.kafra >= unitCost;
+
+      // Compute how many stars feedMax can jump at once
+      let feedReach = star;
+      if (canFeed) {
+        let rb = baseCount, rk = stash.kafra;
+        while (feedReach < CARD_STAR_MAX) {
+          const nb = CARD_FEED_BASE_QTY[feedReach] ?? 10;
+          const nk = CARD_SYNTH_COST[feedReach] ?? 80000;
+          const nid = makeStarCardId(baseId, feedReach + 1);
+          if (!cardDefs[nid] || rb < nb || rk < nk) break;
+          rb -= nb;
+          rk -= nk;
+          feedReach++;
+        }
+      }
 
       const curBonuses = (def.bonuses ?? []).map(b => b.text(1)).join(" · ");
       const nextBonuses = nextDef ? (nextDef.bonuses ?? []).map(b => b.text(1)).join(" · ") : "";
       const curGs = api.cardScore(id, char.job);
       const nextGs = nextDef ? api.cardScore(nextId, char.job) : curGs;
       const compName = COMPOUND_NAMES[def.compound] ?? def.compound;
+      const sTier = cardStarTier(star);
 
       let actHtml = "";
       if (star >= CARD_STAR_MAX) {
-        actHtml = `<span class="mod-cs-max">★★★★★ 已滿星（×${CARD_STAR_MULTS[CARD_STAR_MAX]}）</span>`;
+        actHtml = `<span class="mod-cs-max s6">★20 極致無雙 MAX（×${fmt(CARD_STAR_MULTS[CARD_STAR_MAX])}）</span>`;
       } else if (!nextDef) {
         actHtml = `<small class="muted">此卡不支援升星</small>`;
       } else {
@@ -911,16 +965,19 @@ function openWorkshopModal(initialTab = "forge") {
             ${pairMaxCnt >= 2 ? `<button class="ro-btn small primary" type="button" data-synth="${id}" data-smode="pairMax" title="一次將目前同星卡批量兩兩合成">批量 ×${pairMaxCnt}</button>` : ""}
           </div>
           ${star >= 1 ? `
-            <button class="ro-btn small" type="button" data-synth="${id}" data-smode="feed"${canFeed ? "" : " disabled"} title="消耗 1 張 ★${star} ＋ ${needBase} 張同名原卡 ＋ ${fmt(unitCost)} 點">吃原卡 ×${needBase} → ★${star + 1}（現有原卡 ${baseCount}）</button>
+            <div class="mod-s2-row" style="gap:4px;justify-content:flex-end">
+              <button class="ro-btn small" type="button" data-synth="${id}" data-smode="feed"${canFeed ? "" : " disabled"} title="消耗 1 張 ★${star} ＋ ${needBase} 張同名原卡 ＋ ${fmt(unitCost)} 點">吃原卡 ×${needBase} → ★${star + 1}（原卡 ${baseCount}）</button>
+              ${feedReach >= star + 2 ? `<button class="ro-btn small mod-stage2-btn" type="button" data-synth="${id}" data-smode="feedMax" title="連續消耗同名原卡與卡普拉點數直接衝到 ★${feedReach}">連衝 → ★${feedReach}</button>` : ""}
+            </div>
           ` : ""}
         `;
       }
 
       return `
-        <div class="mod-cs-item${star ? ` cs${star}` : ""}">
+        <div class="mod-cs-item${sTier ? ` cs${sTier}` : ""}">
           <div class="mod-cs-thumb">
             <img src="${escapeHtml(api.cardImage(id))}" alt="">
-            ${star ? `<span class="card-star-badge s${star}">★${star}</span>` : ""}
+            ${star ? `<span class="card-star-badge s${sTier}">★${star}</span>` : ""}
           </div>
           <div class="mod-cs-info">
             <div class="mod-cs-title">
@@ -939,8 +996,8 @@ function openWorkshopModal(initialTab = "forge") {
     return `
       <div class="mod-s2-card">
         <div class="mod-cs-guide">
-          <b>同名卡片合成升星規則（最高 ★5 · 能力 ×6.5，負面效果不放大）：</b>
-          <span>★1（×1.5）</span><span>★2（×2.2）</span><span>★3（×3.2）</span><span>★4（×4.5）</span><span>★5（×6.5）</span>
+          <b>二十星無雙版（最高 ★20 · 能力 ×1,000，含瑪雅卡全卡可合，負面效果不放大）：</b>
+          <span>★1–5（×1.5→×6.5）</span><span>★6–10（×9.8→×50）</span><span>★11–15（×70→×235）</span><span class="musou">★16–20（×315→×1,000）</span>
         </div>
         <div class="mod-s2-row">
           <input type="search" id="mod-cs-search" value="${escapeHtml(cardSearchQuery)}" placeholder="搜尋卡片名稱、效果或星等（如 巴風特、暴擊、★2）…">
@@ -949,7 +1006,7 @@ function openWorkshopModal(initialTab = "forge") {
           </select>
           <label class="mod-cs-chk"><input type="checkbox" id="mod-cs-only"${cardCraftableOnly ? " checked" : ""}> 只看可合成</label>
         </div>
-        <small class="muted">支援「<b>同星 2 合 1</b>」與「<b>高星卡直接吃原卡升星</b>」（★1吃2張、★2吃3張、★3吃4張、★4吃5張原卡），升星後直接到裝備欄免費鑲嵌即可生效！</small>
+        <small class="muted">支援「<b>同星 2 合 1（可批量）</b>」與「<b>吃原卡升星／一鍵連衝</b>」（★1→★9 依星等吃 2～10 張原卡，<b>★10 以上封頂只要 10 張原卡</b>），升星後直接到裝備欄免費鑲嵌即可生效！</small>
         <div class="mod-s2-gear-list">${listHtml}</div>
       </div>
     `;
