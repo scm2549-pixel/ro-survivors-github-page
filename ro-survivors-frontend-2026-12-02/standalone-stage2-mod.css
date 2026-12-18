@@ -314,3 +314,365 @@
 .mod-s2-msg.err {
   color: #b02820;
 }
+
+
+/* --- Stage 4 Mod: Card Star Synthesis (★1 - ★5) --- */
+.mod-cs-entry-btn,
+.mod-cs-btn {
+  background: linear-gradient(180deg, #f3b53c, #b96e08) !important;
+  border-color: #7d4700 !important;
+  color: #fff !important;
+  font-weight: 800;
+}
+
+.mod-cs-entry-btn:hover:not(:disabled),
+.mod-cs-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.card-starred {
+  position: relative;
+}
+
+.card-starred.cs1,
+.card-starred.cs2 {
+  border-color: #d99b1e !important;
+  box-shadow: 0 0 6px rgba(217, 155, 30, 0.45) !important;
+}
+
+.card-starred.cs3,
+.card-starred.cs4 {
+  border-color: #b44ce8 !important;
+  box-shadow: 0 0 8px rgba(180, 76, 232, 0.55) !important;
+}
+
+.card-starred.cs5 {
+  border-color: #ff4544 !important;
+  box-shadow: 0 0 10px rgba(255, 69, 68, 0.65) !important;
+}
+
+.card-star-badge {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.35;
+  color: #fff;
+  background: rgba(156, 98, 6, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.card-star-badge.s3,
+.card-star-badge.s4 {
+  background: rgba(126, 36, 184, 0.94);
+}
+
+.card-star-badge.s5 {
+  background: linear-gradient(180deg, #ff6b3d, #c81c1c);
+}
+
+.card-star-tip {
+  font-size: 12px;
+  font-weight: 900;
+  color: #b87300;
+  margin: 2px 0;
+}
+
+.card-star-tip.s3,
+.card-star-tip.s4 {
+  color: #8a2be2;
+}
+
+.card-star-tip.s5 {
+  color: #e02c2c;
+}
+
+.mod-cs-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: #3a4666;
+}
+
+.mod-cs-guide span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff7e0;
+  border: 1px solid #e6c26c;
+  color: #854e00;
+  font-weight: 800;
+}
+
+.mod-cs-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mod-cs-item {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--ro-line, #d3dbef);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.mod-cs-item.cs3,
+.mod-cs-item.cs4 {
+  border-color: #caa0eb;
+  background: #fcf9ff;
+}
+
+.mod-cs-item.cs5 {
+  border-color: #ff8e80;
+  background: linear-gradient(180deg, #fffaf5, #fff0ec);
+}
+
+.mod-cs-thumb {
+  position: relative;
+  width: 44px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mod-cs-thumb img {
+  max-width: 44px;
+  max-height: 54px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.mod-cs-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 13.5px;
+}
+
+.mod-cs-qty {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e7eefc;
+  color: #274487;
+}
+
+.mod-cs-comp {
+  font-size: 11px;
+  font-weight: 700;
+  color: #63708e;
+}
+
+.mod-cs-bon {
+  font-size: 12px;
+  color: #455270;
+  margin-top: 2px;
+}
+
+.mod-cs-next {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1f7a44;
+  margin-top: 2px;
+}
+
+.mod-cs-max {
+  font-size: 12px;
+  font-weight: 900;
+  color: #d92626;
+}
+
+
+/* --- Stage 5 Mod: Equipment Socket Puncher & All-Slot +15 Refining --- */
+#smith .ref-ladder {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 3px !important;
+}
+
+#smith .ref-ladder > span {
+  flex: 0 0 calc(20% - 3px);
+  min-width: 48px;
+}
+
+.mod-fg-entry-btn,
+.mod-fg-ref-btn {
+  background: linear-gradient(180deg, #4f8ef7, #2358b8) !important;
+  border-color: #163b82 !important;
+  color: #fff !important;
+  font-weight: 800;
+}
+
+.mod-fg-punch-btn {
+  background: linear-gradient(180deg, #32a873, #1d754d) !important;
+  border-color: #124f33 !important;
+  color: #fff !important;
+  font-weight: 800;
+}
+
+.mod-fg-jewel-btn {
+  background: linear-gradient(180deg, #9861eb, #6432b3) !important;
+  border-color: #421d7d !important;
+  color: #fff !important;
+  font-weight: 800;
+}
+
+.mod-fg-entry-btn:hover:not(:disabled),
+.mod-fg-ref-btn:hover:not(:disabled),
+.mod-fg-punch-btn:hover:not(:disabled),
+.mod-fg-jewel-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.mod-fg-supplies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 8px;
+}
+
+.mod-fg-sup {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid var(--ro-line, #d3dbef);
+  border-radius: 8px;
+}
+
+.mod-fg-sup img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.mod-fg-sup b {
+  display: block;
+  font-size: 12.5px;
+  color: #243661;
+}
+
+.mod-fg-sup small {
+  display: block;
+  font-size: 11px;
+  color: #5c6782;
+}
+
+.mod-fg-sup-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mod-fg-ores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: #465475;
+  background: #f6f9ff;
+  border: 1px solid #d5dff4;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+
+.mod-fg-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 2px;
+}
+
+.mod-fg-item {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--ro-line, #d3dbef);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.mod-fg-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  border: 2px solid #cbd5eb;
+  background: #f7f9fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mod-fg-ico.q6 {
+  border-color: #ff4544;
+  background: radial-gradient(circle at 50% 35%, #fff0d6 0%, #ffd0c4 52%, #ff9380 100%);
+}
+
+.mod-fg-ico img {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.mod-fg-info b {
+  display: block;
+  font-size: 13.5px;
+}
+
+.mod-fg-meta {
+  display: block;
+  font-size: 11.5px;
+  color: #546180;
+  line-height: 1.4;
+}
+
+.mod-fg-ok {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #1f7a44;
+}
+
+.mod-fg-safe {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #2b5cb8;
+}
+
+.mod-fg-warn {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #c72820;
+}
+
+.mod-fg-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
