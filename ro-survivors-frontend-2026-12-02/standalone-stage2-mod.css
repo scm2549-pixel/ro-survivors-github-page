@@ -760,3 +760,17 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+
+/* --- Stage 7 Mod: All MVP Cards x1,000,000 Grant Button --- */
+.mod-mvp-grant-btn {
+  background: linear-gradient(90deg, #d91e48, #e07a14, #8b35e8) !important;
+  border-color: #6b1a9e !important;
+  color: #fff !important;
+  font-weight: 900 !important;
+  white-space: nowrap;
+}
+
+.mod-mvp-grant-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}

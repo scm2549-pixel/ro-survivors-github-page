@@ -18,6 +18,77 @@ const MYTHIC_QUALITY = 6;
 
 const CARD_STAR_STEP = 1000000;
 const CARD_STAR_MAX = 20;
+const MVP_GRANT_QTY = 1000000;
+const MVP_AUTO_GRANT_KEY = "ro-survivors.mod.mvp1m.v1";
+const MVP_PRIZE_CARD_IDS = new Set([94147, 94148]);
+const KNOWN_MVP_MONSTERS = new Set([
+  "mastering", "golden_thief_bug", "drake", "kraken", "eddga", "moonlight",
+  "kobold_leader", "goblin_king", "goblin_king_t", "osiris", "orc_hero",
+  "baphomet", "dark_lord", "bacsojin", "dark_snake_lord",
+  "doppelganger", "timeholder", "maya",
+  "ygnizem", "seyrn", "eremes", "harword", "magaleta", "shecil", "katrinn",
+]);
+const KNOWN_MVP_CARD_IDS = [
+  4197, 4128, 4137, 4525, 4123, 4131, 4291, 300297,
+  4144, 4143, 4147, 4168, 4372, 4330, 4142, 4625, 4146,
+];
+
+function listAllMvpCardIds(api) {
+  const defs = api?.getCardDefs?.() ?? {};
+  const found = new Set();
+  for (const def of Object.values(defs)) {
+    if (!def || !Number.isInteger(def.id)) continue;
+    if (def.id >= CARD_STAR_STEP || def.star > 0) continue;
+    if (MVP_PRIZE_CARD_IDS.has(def.id)) continue;
+    const isMvp =
+      api?.cardBossKind?.(def.id) === "mvp" ||
+      KNOWN_MVP_MONSTERS.has(def.monster) ||
+      KNOWN_MVP_CARD_IDS.includes(def.id);
+    if (isMvp) found.add(def.id);
+  }
+  for (const id of KNOWN_MVP_CARD_IDS) {
+    if (defs[id]) found.add(id);
+  }
+  return [...found].sort((a, b) => a - b);
+}
+
+function grantAllMvpCardsNow(api, qty = MVP_GRANT_QTY, topUpOnly = false) {
+  if (!api?.readStash || !api?.writeStash) return { count: 0, ids: [] };
+  const ids = listAllMvpCardIds(api);
+  if (!ids.length) return { count: 0, ids: [] };
+  backupAccountOnce();
+  const stash = api.readStash();
+  const cards = { ...(stash.cards ?? {}) };
+  for (const id of ids) {
+    const cur = Number(cards[id]) || 0;
+    cards[id] = topUpOnly ? Math.max(cur, qty) : cur + qty;
+  }
+  api.writeStash({ ...stash, cards });
+  return { count: ids.length, ids };
+}
+
+function scheduleAutoGrantMvpCards() {
+  try {
+    if (localStorage.getItem(MVP_AUTO_GRANT_KEY) === "1") return;
+  } catch { return; }
+  let tries = 0;
+  const timer = window.setInterval(() => {
+    tries++;
+    const api = getApi();
+    if (api && api.getCardDefs && Object.keys(api.getCardDefs()).length > 0) {
+      window.clearInterval(timer);
+      try {
+        if (localStorage.getItem(MVP_AUTO_GRANT_KEY) === "1") return;
+        const res = grantAllMvpCardsNow(api, MVP_GRANT_QTY, true);
+        if (res.count > 0) {
+          localStorage.setItem(MVP_AUTO_GRANT_KEY, "1");
+        }
+      } catch {}
+      return;
+    }
+    if (tries >= 60) window.clearInterval(timer);
+  }, 250);
+}
 const CARD_STAR_MULTS = [1,1.5,2.2,3.2,4.5,6.5,9.8,14.5,22,33,50,70,95,130,175,235,315,420,560,750,1000];
 const CARD_SYNTH_COST = [
   500, 1000, 2000, 4000, 8000,
@@ -724,6 +795,22 @@ function openWorkshopModal(initialTab = "forge") {
     }
   }
 
+  function doGrantAllMvp() {
+    const res = grantAllMvpCardsNow(api, MVP_GRANT_QTY, false);
+    if (!res.count) {
+      message = "找不到 MVP 卡片資料，請確認核心檔案已載入。";
+      messageErr = true;
+      render();
+      return;
+    }
+    try { localStorage.setItem(MVP_AUTO_GRANT_KEY, "1"); } catch {}
+    api.playUi?.("bs_refinesuccess", 0.6);
+    message = `發放完成！已為全部 ${res.count} 種 MVP 卡片各增加 ${fmt(MVP_GRANT_QTY)} 張，可直接一鍵連衝 ★20！`;
+    messageErr = false;
+    markDirty();
+    render();
+  }
+
   function renderForgeTab(stash, char, freshChars) {
     if (!api.cardSlotsOf || !api.maxRefine) {
       return `<div class="mod-s2-card"><p class="mod-s2-msg err">尚未載入階段五打孔與精煉核心，請覆蓋 build/main-B5fPZH1M.js 與 build/soul_linker-JI7_ZzFw.js 後重整。</p></div>`;
@@ -1005,6 +1092,7 @@ function openWorkshopModal(initialTab = "forge") {
             ${Object.entries(COMPOUND_NAMES).map(([k, v]) => `<option value="${k}"${cardCompoundFilter === k ? " selected" : ""}>${v}</option>`).join("")}
           </select>
           <label class="mod-cs-chk"><input type="checkbox" id="mod-cs-only"${cardCraftableOnly ? " checked" : ""}> 只看可合成</label>
+          <button class="ro-btn small mod-mvp-grant-btn" type="button" id="mod-cs-grant-mvp" title="將全遊戲所有 MVP 卡片各發放 1,000,000 張到背包">👑 領取全 MVP 卡 ×1,000,000</button>
         </div>
         <small class="muted">支援「<b>同星 2 合 1（可批量）</b>」與「<b>吃原卡升星／一鍵連衝</b>」（★1→★9 依星等吃 2～10 張原卡，<b>★10 以上封頂只要 10 張原卡</b>），升星後直接到裝備欄免費鑲嵌即可生效！</small>
         <div class="mod-s2-gear-list">${listHtml}</div>
@@ -1265,6 +1353,8 @@ function openWorkshopModal(initialTab = "forge") {
         render();
       };
     }
+    const grantMvpBtn = body.querySelector("#mod-cs-grant-mvp");
+    if (grantMvpBtn) grantMvpBtn.onclick = () => doGrantAllMvp();
 
     body.querySelectorAll("[data-fg-punch-card]").forEach(btn => {
       btn.onclick = () => doPunchCard(btn.dataset.fgPunchCard);
@@ -1358,8 +1448,13 @@ function injectStage2Buttons() {
   }
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", injectStage2Buttons);
-} else {
+function bootStage2Mod() {
   injectStage2Buttons();
+  scheduleAutoGrantMvpCards();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootStage2Mod);
+} else {
+  bootStage2Mod();
 }
